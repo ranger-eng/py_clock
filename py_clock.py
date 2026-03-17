@@ -1,5 +1,6 @@
 import time
 import board
+import subprocess
 from adafruit_ht16k33.segments import BigSeg7x4
 
 # Initialize I2C and display
@@ -9,12 +10,22 @@ display = BigSeg7x4(i2c, address=0x70, auto_write=False)
 display.brightness = 0.1
 display.blink_rate = 0  # turn off hardware blink
 
-blink_val = True
-def blink_bottom_left(display, current_value):
-    current_value = not current_value
-    print(current_value)
-    display.bottom_left_dot = current_value
-    return current_value
+def blink_bottom_left(display, mod):
+    now = time.localtime()
+    if (now.tm_sec % mod) == 0:
+        display.bottom_left_dot = True
+    else:
+        display.bottom_left_dot = False
+
+import subprocess
+
+def ntp_synced():
+    result = subprocess.run(
+        ["timedatectl", "show", "-p", "NTPSynchronized", "--value"],
+        capture_output=True,
+        text=True
+    )
+    return result.stdout.strip() == "yes"
 
 while True:
     now = time.localtime()
@@ -38,7 +49,10 @@ while True:
     else:
         display.top_left_dor = False
 
+    # ntp status
+    if not ntp_synced():
+        blink_bottom_left(display, 5)
+
     display.show()
 
-    time.sleep(1)
-    
+    time.sleep(.1)

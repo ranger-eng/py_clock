@@ -1,4 +1,5 @@
 import time
+from datetime import datetime
 import board
 import subprocess
 from adafruit_ht16k33.segments import BigSeg7x4
@@ -17,6 +18,20 @@ def blink_bottom_left(display, mod):
     else:
         display.bottom_left_dot = False
 
+def rtc_time() -> time.struct_time:
+    # Read Linux RTC device via hwclock
+    result = subprocess.run(
+        ["sudo", "hwclock", "-r"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    s = result.stdout.strip()
+    dt = datetime.fromisoformat(s)
+
+    return dt.timetuple()
+
+
 import subprocess
 
 def ntp_synced():
@@ -28,7 +43,10 @@ def ntp_synced():
     return result.stdout.strip() == "yes"
 
 while True:
-    now = time.localtime()
+    if not ntp_synced():
+        now = rtc_time()
+    else:
+        now = time.localtime()
     hour = now.tm_hour
     minute = now.tm_min
 

@@ -1,2 +1,5 @@
 adafruit-circuitpython-ht16k33
 Adafruit-Blinka
+requests
+pillow
+adafruit-circuitpython-ds3231
